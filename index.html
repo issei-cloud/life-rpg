@@ -56,7 +56,7 @@ h3{font-size:15px;font-weight:700;margin:0 0 6px}
 .filters button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px 12px;font-size:13px}
 .filters button.on{background:var(--ink);color:#FFF6DF;border-color:var(--ink)}
 nav{position:fixed;left:0;right:0;bottom:0;background:rgba(255,253,248,.96);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:6px 0 calc(env(safe-area-inset-bottom) + 6px);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:10}
-nav button{background:none;border:none;display:flex;flex-direction:column;align-items:center;font-size:11px;color:var(--muted);padding:4px 14px;gap:1px}
+nav button{background:none;border:none;display:flex;flex-direction:column;align-items:center;font-size:11px;color:var(--muted);padding:4px 8px;gap:1px}
 nav button .em{font-size:21px;filter:grayscale(1);opacity:.6}
 nav button.on{color:var(--ink);font-weight:700}
 nav button.on .em{filter:none;opacity:1}
@@ -92,6 +92,22 @@ input[type=text]{width:100%;border:1px solid var(--line);border-radius:10px;padd
 .fl{position:fixed;font-family:"DotGothic16",monospace;color:var(--gold);font-size:20px;pointer-events:none;z-index:50;animation:fl 0.9s ease-out forwards}
 @keyframes fl{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-50px)}}
 .muted{color:var(--muted)}
+.jarcard{background:#2A2A3A;color:#FFF6DF;border-radius:18px;padding:18px 16px;margin-bottom:12px;display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:10px;align-items:center}
+.jarcard .total{font-size:clamp(34px,10vw,46px);color:#F2C55C;margin:4px 0 2px;line-height:1.1;white-space:nowrap}
+.jarcard .pill{display:inline-block;margin-top:8px;font-size:13px;background:rgba(255,255,255,.12);border-radius:99px;padding:3px 12px}
+#jfill{transition:transform .9s cubic-bezier(.2,.8,.2,1)}
+.bact{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--card);border-radius:16px;padding:12px 14px;min-height:84px;margin-bottom:10px;transition:transform .08s}
+.bact:active{transform:scale(.97)}
+.bact b{display:block;font-size:16px;line-height:1.3}
+.bact small{display:block;font-size:12px;color:var(--muted);line-height:1.4}
+.bact .amt{font-size:18px;font-weight:700;color:#C2523F;white-space:nowrap}
+.bact.done{border-color:var(--gold);background:var(--gold-soft)}
+.bact.done .amt{color:var(--muted);font-size:13px}
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center}
+.wk .d{aspect-ratio:1;max-width:38px;margin:0 auto 3px;border-radius:50%;background:#F0EADC;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#7A5A12}
+.wk .d.on{background:#F2C55C}
+.wk .d.td{outline:2px solid var(--ink);outline-offset:2px}
+.num{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:inherit;font-size:16px;background:#fff}
 .sm{font-size:12px}
 </style>
 </head>
@@ -101,6 +117,7 @@ input[type=text]{width:100%;border:1px solid var(--line);border-radius:10px;padd
   <button data-tab="home" class="on"><span class="em">🏠</span>ホーム</button>
   <button data-tab="quest"><span class="em">🗺️</span>クエスト</button>
   <button data-tab="log"><span class="em">📜</span>記録</button>
+  <button data-tab="bank"><span class="em">🫙</span>貯金</button>
   <button data-tab="me"><span class="em">🧑</span>自分</button>
 </nav>
 <div class="toast" id="toast"></div>
@@ -177,6 +194,21 @@ const HAIRC=['#2B2321','#5A3A22','#8A6A4A','#C9A227'];
 const HAIRS=[{id:'short',name:'短髪'},{id:'spiky',name:'ツンツン'},{id:'side',name:'サイド'}];
 const PRAISE=['できた。それが事実。','小さな一歩、ちゃんと刻まれた。','昨日の自分より、一歩先。','動いた時点で勝ち。','積み重ねが、装備になっていく。','やる気は後から来る。もう来てるかも。','ちゃんとやれてる。'];
 const LIMIT={java_q:10,java_b:1,stretch:3,meal:3,move:2,sleep:1,notice:5,receive:3,metime:2,money:1,save:3,boundary:3,career:3};
+const BANK_DEF={goal:{name:'将来のための貯金',amount:300000},btn:{lunch:500,snack:200,drink:2000}};
+const BANK_K={lunch:{name:'お昼は弁当にした',short:'お昼は弁当',cond:'おにぎりだけ、冷凍でもOK',once:true,em:'🍱'},
+  snack:{name:'間食をひとつ見送った',short:'間食を見送り',cond:'コンビニに寄らずに帰れた、でもOK',once:false,em:'🍫'},
+  drink:{name:'飲み会、ゆるく節約',short:'飲み会をゆるく節約',cond:'一次会で帰れた・1回断れた、どれかでOK',once:true,em:'🍺'}};
+const BANK_PRAISE=['ナイス！','いいね！','その調子！','えらい！','積み上がってる！'];
+function defaultBank(){return JSON.parse(JSON.stringify(Object.assign({logs:[]},BANK_DEF)))}
+function yen(n){return '¥'+Math.round(n).toLocaleString('ja-JP')}
+function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function bankTotal(){return S.bank.logs.reduce((a,l)=>a+l.a,0)}
+function isWk(d){return d.getDay()!==0&&d.getDay()!==6}
+function prevWk(d){const x=new Date(d);do{x.setDate(x.getDate()-1)}while(!isWk(x));return x}
+function lunchSet(){return new Set(S.bank.logs.filter(l=>l.k==='lunch').map(l=>l.d))}
+function bankStreak(){const set=lunchSet();let d=new Date();d.setHours(12,0,0,0);if(!isWk(d)||!set.has(ymd(d)))d=prevWk(d);let n=0;while(set.has(ymd(d))&&n<2000){n++;d=prevWk(d)}return n}
+function bankBest(){const arr=[...lunchSet()].sort();let b=0,run=0,prev=null;for(const s of arr){const p=s.split('-').map(Number);const d=new Date(p[0],p[1]-1,p[2],12);if(!isWk(d))continue;run=(prev&&ymd(prevWk(d))===prev)?run+1:1;prev=s;if(run>b)b=run}return Math.max(b,bankStreak())}
+function bankDoneToday(k){const td=ymd(new Date());return BANK_K[k].once&&S.bank.logs.some(l=>l.k===k&&l.d===td)}
 function defaultActions(){return ACTIONS.map(a=>Object.assign({},a,{lim:a.timer?0:(LIMIT[a.id]||0)}))}
 const LIM_OPTS=[1,2,3,5,10,0];
 const STAGE_NAMES=['段階1','段階2','段階3'];
@@ -198,6 +230,7 @@ function fresh(){return {started:false,name:'',avatar:{skin:0,hair:'short',hc:0,
 let S=load()||fresh();
 if(!S.goals)S.goals=defaultGoals();
 if(!S.actions)S.actions=defaultActions();
+if(!S.bank)S.bank=defaultBank();
 for(const g in S.goals)S.goals[g]=S.goals[g].map(x=>typeof x==='string'?{t:x}:x);
 let lastUndo=null;
 function todayCount(id){const t0=startOfDay(Date.now());return S.logs.filter(l=>l.a===id&&l.t>=t0).length}
@@ -315,6 +348,7 @@ function renderHome(){
   '<div class="card hero"><div class="row">'+avatar(S.avatar,72)+'<div style="flex:1;min-width:0"><p class="name">'+esc(S.name)+'</p><p class="title"><span class="lv px">Lv.'+lv+'</span>'+esc(titleOf(S))+'</p><div class="bar" style="margin-top:6px"><i style="width:'+Math.round((xp-base)/(next-base)*100)+'%"></i></div><p class="sm muted" style="margin:3px 0 0">次のLvまで '+(next-xp)+' EXP</p></div></div>'+
   '<div class="grid2" style="margin-top:12px"><div class="stat"><p class="sm muted">累計できた</p><p class="n px">'+S.logs.filter(l=>l.tag!=='clear').length+'回</p></div><div class="stat"><p class="sm muted">今週</p><p class="n px">'+wc.now+'回</p><p class="sm" style="color:var(--study)">'+wcMsg+'</p></div></div>'+
   '<p class="wish">目指す場所：自分の人生を、自分で生きる</p></div>'+
+  '<div class="card" data-act="gobank" style="cursor:pointer;display:flex;align-items:center;gap:12px"><span style="font-size:30px">🫙</span><div style="flex:1"><p class="label" style="margin:0">見送り貯金・'+esc(S.bank.goal.name)+'</p><p class="px" style="margin:0;font-size:22px;color:#B8861F">'+yen(bankTotal())+'</p></div><span class="muted">›</span></div>'+
   '<div class="card" data-act="goquest" style="cursor:pointer"><p class="label">💼 メインクエスト「SE転職の旅」</p>'+(()=>{const gl=goalsOf('work'),i=gl.findIndex(x=>!x.d);return i<0?'<p class="sm" style="margin:0 0 4px;color:var(--gold)">★ 3段階すべて叶えた</p>':'<p class="sm" style="margin:0 0 4px"><span class="chip" style="background:var(--gold-soft);color:#7A5A12">'+STAGE_NAMES[i]+'</span> '+esc(gl[i].t)+'</p>'})()+'<h3>'+(wi>=wch.length?'全章クリア':'第'+(wi+1)+'章 '+esc(wcur.name))+'</h3><div class="bar"><i style="width:'+Math.round(wdone/wcur.tasks.length*100)+'%;background:var(--work)"></i></div><p class="sm muted" style="margin:6px 0 0">'+wdone+' / '+wcur.tasks.length+' 達成'+(wch[wi+1]?'・次の章：'+esc(wch[wi+1].name):'')+'</p></div>'+
   '<button class="big" data-act="timer" style="margin-bottom:12px">⏱️ 2分だけやってみる</button>'+
   '<div class="row" style="justify-content:space-between;margin:4px 2px 10px"><h2 style="margin:0">今日のできた <span class="sm muted" style="font-weight:400">タップで記録</span></h2><button class="ghost" data-act="editActs" style="flex:none;padding:4px 12px">編集</button></div>'+
@@ -378,9 +412,28 @@ function renderMe(){
   '<div class="card"><p class="label">データとバックアップ</p><p class="sm muted" style="margin:0 0 8px">記録はこのiPhoneの中だけに保存されます。月に1回くらい、バックアップをファイルに保存しておくと安心です。'+(S.lastBackup?'<br>最後のバックアップ：'+new Date(S.lastBackup).toLocaleDateString('ja-JP'):'')+'</p><button class="ghost" data-act="backup" style="width:100%">バックアップを保存</button><button class="ghost" data-act="restore" style="width:100%;margin-top:8px">バックアップから復元</button><input type="file" id="restoreFile" accept="application/json,.json" style="display:none"><button class="ghost" data-act="reset" style="width:100%;margin-top:8px">最初からやり直す</button></div>';
 }
 
+function renderBank(){
+  const B=S.bank,t=bankTotal(),g=B.goal.amount,pct=Math.min(1,t/g),m=ymd(new Date()).slice(0,7);
+  const lv=Math.floor(t/10000)+1,inLv=t%10000;
+  let wk='';const W='日月火水木金土';
+  for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const s=ymd(d);const c=B.logs.filter(l=>l.d===s).length;
+    wk+='<div><div class="d'+(c?' on':'')+(i===0?' td':'')+'">'+(c||'')+'</div><span class="sm muted">'+W[d.getDay()]+'</span></div>'}
+  const rec=B.logs.slice().sort((a,b)=>b.t-a.t).slice(0,10);
+  return '<h2>見送り貯金箱</h2>'+
+  '<div class="jarcard"><div><p class="sm" style="margin:0;opacity:.8">'+esc(B.goal.name)+'</p><p class="total px">'+yen(t)+'</p><p class="sm" style="margin:0;opacity:.9">'+(t>=g?'ゴール達成！本当にすごい':'ゴール '+yen(g)+' まで あと '+yen(g-t))+'</p><span class="pill">今月 '+yen(B.logs.filter(l=>l.d.startsWith(m)).reduce((a,l)=>a+l.a,0))+'</span></div>'+
+  '<svg viewBox="0 0 200 240" width="110" height="132" aria-hidden="true"><defs><clipPath id="jc"><path d="M52 62h96q22 14 22 44v104q0 22-22 22H52q-22 0-22-22V106q0-30 22-44z"/></clipPath></defs><rect x="62" y="30" width="76" height="22" rx="6" fill="#FFF6DF" opacity=".9"/><rect x="56" y="50" width="88" height="12" rx="4" fill="#FFF6DF" opacity=".55"/><g clip-path="url(#jc)"><rect width="200" height="240" fill="rgba(255,255,255,.08)"/><g id="jfill" style="transform:translateY('+(170-170*pct).toFixed(1)+'px)"><rect y="62" width="200" height="200" fill="#F2C55C"/><ellipse cx="100" cy="62" rx="80" ry="8" fill="#FBE3A0"/><g fill="#C8962E" opacity=".55"><circle cx="70" cy="100" r="9"/><circle cx="118" cy="120" r="9"/><circle cx="90" cy="150" r="9"/><circle cx="140" cy="170" r="9"/><circle cx="60" cy="190" r="9"/><circle cx="110" cy="210" r="9"/></g></g></g><path d="M52 62h96q22 14 22 44v104q0 22-22 22H52q-22 0-22-22V106q0-30 22-44z" fill="none" stroke="#FFF6DF" stroke-width="4" opacity=".85"/></svg></div>'+
+  '<div class="card"><div class="row" style="justify-content:space-between"><span class="px" style="font-size:20px">貯金Lv.'+lv+'</span><span class="sm muted">次のレベルまで '+yen(10000-inLv)+'</span></div><div class="bar" style="margin-top:6px"><i style="width:'+(inLv/100).toFixed(1)+'%;background:#C2523F"></i></div></div>'+
+  '<h2>今日できたこと <span class="sm muted" style="font-weight:400">買った日は押さなくてOK</span></h2>'+
+  Object.keys(BANK_K).map(k=>{const done=bankDoneToday(k);return '<button class="bact'+(done?' done':'')+'" data-bk="'+k+'"><span style="font-size:30px">'+(done?'✅':BANK_K[k].em)+'</span><span><b>'+BANK_K[k].name+'</b><small>'+BANK_K[k].cond+'</small></span><span class="amt">'+(done?'今日は記録済み':'+'+yen(B.btn[k]))+'</span></button>'}).join('')+
+  '<div class="card"><p class="label">この1週間</p><div class="wk">'+wk+'</div><div class="grid2" style="margin-top:12px"><div class="stat"><p class="sm muted">平日お弁当 連続</p><p class="n px">'+bankStreak()+'日</p></div><div class="stat"><p class="sm muted">最高記録</p><p class="n px">'+bankBest()+'日</p></div></div></div>'+
+  '<div class="card"><p class="label">最近の記録</p>'+(rec.length?rec.map(l=>'<div class="log" style="align-items:center"><span class="muted" style="width:44px;flex:none">'+esc(l.d.slice(5).replace('-','/'))+'</span><span style="flex:1">'+esc(BANK_K[l.k].short)+'</span><span style="font-weight:700">+'+yen(l.a)+'</span><button class="ghost" data-bdel="'+esc(l.id)+'" style="flex:none;padding:6px 8px;font-size:12px;min-height:36px">取り消す</button></div>').join(''):'<p class="sm muted">まだ記録はありません。今日できたことを、1つ押してみよう。</p>')+'</div>'+
+  '<div class="card"><p class="label">ゴールと金額</p><p class="sm muted" style="margin:0 0 4px">何のために貯める？</p><input type="text" id="bkGoal" maxlength="40" value="'+esc(B.goal.name)+'"><p class="sm muted" style="margin:10px 0 4px">ゴール金額（円）</p><input class="num" type="number" inputmode="numeric" id="bkAmt" min="1000" step="1000" value="'+B.goal.amount+'">'+
+  '<div class="grid2" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-top:10px">'+[['lunch','弁当'],['snack','間食'],['drink','飲み会']].map(x=>'<div><p class="sm muted" style="margin:0 0 4px">'+x[1]+'</p><input class="num" type="number" inputmode="numeric" min="0" step="50" id="bk_'+x[0]+'" value="'+B.btn[x[0]]+'"></div>').join('')+'</div>'+
+  '<p class="sm" id="bkErr" style="color:#B3261E;margin:6px 0 0;min-height:1em"></p><button class="big" data-act="bankSave" style="margin-top:4px">保存する</button><p class="sm muted" style="margin:10px 0 0">押した金額は「使わずに済んだお金」の目安です。</p></div>';
+}
 function render(){
   const app=document.getElementById('app');
-  app.innerHTML=tab==='home'?renderHome():tab==='quest'?renderQuest():tab==='log'?renderLog():renderMe();
+  app.innerHTML=tab==='home'?renderHome():tab==='quest'?renderQuest():tab==='log'?renderLog():tab==='bank'?renderBank():renderMe();
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
 }
 
@@ -420,6 +473,12 @@ document.getElementById('app').addEventListener('click',e=>{
     if(S.done[id]){delete S.done[id];save();render();return}
     S.done[id]=Date.now();let g='work',label='';for(const k in QUESTS)QUESTS[k].chapters.forEach(c=>c.tasks.forEach(t=>{if(t.id===id){g=k;label=t.t}}));
     toast(pick(PRAISE),30);addLog({g,label,tag:'quest',xp:30});return}
+  const bk=e.target.closest('[data-bk]');if(bk){const k=bk.dataset.bk;if(bankDoneToday(k)){toast('今日はもう記録済み。十分やってる。');return}
+    const before=Math.floor(bankTotal()/10000);const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    S.bank.logs.push({id,k,d:ymd(new Date()),a:S.bank.btn[k],t:Date.now()});
+    floatXP(bk,10);addLog({g:'money',label:BANK_K[k].short+'（+'+yen(S.bank.btn[k])+'）',tag:k==='snack'?'save':'bank_'+k,xp:10,bid:id});
+    const after=Math.floor(bankTotal()/10000);toast(after>before?'貯金レベルアップ！Lv.'+(after+1):pick(BANK_PRAISE)+' +'+yen(S.bank.btn[k]));return}
+  const bd=e.target.closest('[data-bdel]');if(bd){const id=bd.dataset.bdel;S.bank.logs=S.bank.logs.filter(l=>l.id!==id);S.logs=S.logs.filter(l=>l.bid!==id);save();render();toast('取り消しました');return}
   const ge=e.target.closest('[data-goaledit]');if(ge){editGoals(ge.dataset.goaledit);return}
   const gk=e.target.closest('[data-goalok]');if(gk){const [g,i]=gk.dataset.goalok.split(':');confirmGoal(g,+i);return}
   const av=e.target.closest('[data-av]');if(av){const [k,v]=av.dataset.av.split(':');
@@ -432,6 +491,12 @@ document.getElementById('app').addEventListener('click',e=>{
   if(k==='restore'){document.getElementById('restoreFile').click()}
   if(k==='timer')openTimer('study');
   if(k==='editActs')actList();
+  if(k==='gobank'){tab='bank';render();window.scrollTo(0,0)}
+  if(k==='bankSave'){const name=document.getElementById('bkGoal').value.trim(),amt=Number(document.getElementById('bkAmt').value);const err=document.getElementById('bkErr');
+    const vals={};for(const x of ['lunch','snack','drink']){const v=Number(document.getElementById('bk_'+x).value);if(!Number.isFinite(v)||v<0){err.textContent='金額は0以上の数字で入れてください';return}vals[x]=Math.round(v)}
+    if(!name){err.textContent='何のために貯めるかを入れてください';return}
+    if(!Number.isFinite(amt)||amt<1000){err.textContent='ゴール金額は1,000円以上で入れてください';return}
+    S.bank.goal={name,amount:Math.round(amt)};S.bank.btn=vals;save();render();toast('保存しました')}
   if(k==='goquest'){tab='quest';render();window.scrollTo(0,0)}
   if(k==='free'){const v=document.getElementById('freeTxt').value.trim();if(!v){toast('何ができたか、ひとことでOK');return}
     floatXP(b,10);addLog({g:'heart',label:v,tag:'free',xp:10});toast(pick(PRAISE),10,true)}
@@ -502,8 +567,9 @@ function confirmGoal(g,i){
     save();const next=goalsOf(g)[i+1];
     modal('<p class="px" style="font-size:13px;color:var(--gold);margin:0">STAGE CLEAR</p><div style="font-size:44px">🌟</div><h3>'+esc(x.t)+'</h3><p class="sm muted">ボーナス <span class="px" style="color:var(--gold)">+100 EXP</span></p>'+(next?'<p class="sm">次の目標：'+esc(next.t)+'</p>':'<p class="sm">なりたい姿に、たどり着いた。</p>'),()=>addLog({g,label:STAGE_NAMES[i]+'「'+x.t+'」を叶えた',tag:'goal',xp:100}));};
 }
+document.addEventListener('input',e=>{const er=document.getElementById('bkErr');if(er&&e.target.closest('.card'))er.textContent=''});
 document.addEventListener('change',e=>{if(e.target.id!=='restoreFile')return;const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||!Array.isArray(d.logs))throw 0;
-  modal('<h3>このバックアップで上書きしますか？</h3><p class="sm muted">記録 '+d.logs.length+'件・今の記録は置き換わります。</p><button class="ghost" id="rsno" style="width:100%">やめておく</button>',()=>{S=d;if(!S.goals)S.goals=defaultGoals();if(!S.actions)S.actions=defaultActions();S.started=true;save();tab='home';render();toast('復元しました')},'復元する');
+  modal('<h3>このバックアップで上書きしますか？</h3><p class="sm muted">記録 '+d.logs.length+'件・今の記録は置き換わります。</p><button class="ghost" id="rsno" style="width:100%">やめておく</button>',()=>{S=d;if(!S.goals)S.goals=defaultGoals();if(!S.actions)S.actions=defaultActions();if(!S.bank)S.bank=defaultBank();S.started=true;save();tab='home';render();toast('復元しました')},'復元する');
   document.getElementById('rsno').onclick=()=>{document.getElementById('layer').innerHTML=''}}catch(err){toast('このファイルは読み込めませんでした')}};r.readAsText(f);e.target.value=''});
 if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 if(navigator.storage&&navigator.storage.persist){navigator.storage.persist().catch(()=>{})}
